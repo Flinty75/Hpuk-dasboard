@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SharePoint Migration Control Board – 21 May 2026</title>
+<style>
+/* ── Reset & base ───────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Calibri,Arial,sans-serif;background:#EEF3F9;color:#1E293B;font-size:13px}
+
+/* ── Colour tokens ──────────────────────────────────────────────────── */
+:root{
+  --navy:#1B356E;--blue:#007AC3;--ltblue:#B8D9F0;
+  --red:#DC2626;--lred:#FEE2E2;--dred:#991B1B;
+  --amber:#D97706;--lamber:#FEF3C7;--damber:#92400E;
+  --green:#16A34A;--lgreen:#DCFCE7;--dgreen:#166534;
+  --gray:#64748B;--lgray:#F1F5F9;--mgray:#E2E8F0;
+  --white:#fff;--dark:#1E293B;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.hdr{background:var(--navy);padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.hdr-left h1{color:#fff;font-size:17px;font-weight:700;letter-spacing:.2px}
+.hdr-left p{color:var(--ltblue);font-size:11px;margin-top:3px}
+.hdr-right{text-align:right}
+.hdr-right .date{color:var(--ltblue);font-size:11px}
+.status-pill{display:inline-block;background:var(--red);color:#fff;font-size:11px;font-weight:800;
+  padding:4px 14px;border-radius:20px;margin-top:5px;letter-spacing:1px}
+.blue-bar{height:4px;background:var(--blue)}
+
+/* ── Layout ──────────────────────────────────────────────────────────── */
+.wrap{padding:16px 20px}
+.row{display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.col-4{flex:0 0 calc(25% - 11px)}
+.col-3{flex:0 0 calc(33.33% - 10px)}
+.col-6{flex:0 0 calc(50% - 7px)}
+.col-12{flex:0 0 100%}
+.col-8{flex:0 0 calc(66.66% - 5px)}
+
+/* ── Panel ───────────────────────────────────────────────────────────── */
+.panel{background:var(--white);border-radius:8px;padding:16px;
+  box-shadow:0 1px 6px rgba(0,0,0,.09);overflow:hidden}
+.panel-title{font-size:12px;font-weight:700;color:var(--navy);
+  padding-bottom:8px;border-bottom:2px solid var(--mgray);margin-bottom:12px;
+  display:flex;align-items:center;gap:6px}
+
+/* ── KPI cards ───────────────────────────────────────────────────────── */
+.kpi{background:var(--white);border-radius:8px;padding:14px 16px;
+  box-shadow:0 1px 6px rgba(0,0,0,.09);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.kpi.red::before{background:var(--red)}
+.kpi.amber::before{background:var(--amber)}
+.kpi.blue::before{background:var(--blue)}
+.kpi.green::before{background:var(--green)}
+.kpi.navy::before{background:var(--navy)}
+.kpi-label{font-size:10px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.kpi-value{font-size:34px;font-weight:800;line-height:1;margin:6px 0 4px;color:var(--navy)}
+.kpi-trend{font-size:11px;font-weight:600}
+.kpi-trend.down{color:var(--green)}
+.kpi-trend.up{color:var(--red)}
+.kpi-trend.flat{color:var(--gray)}
+
+/* ── RAG badge ───────────────────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:10px;font-weight:700}
+.badge.red{background:var(--lred);color:var(--red)}
+.badge.amber{background:var(--lamber);color:var(--damber)}
+.badge.green{background:var(--lgreen);color:var(--dgreen)}
+.badge.blue{background:#DBEAFE;color:#1D4ED8}
+.badge.gray{background:var(--lgray);color:var(--gray)}
+.badge.navy{background:#E0E7FF;color:var(--navy)}
+
+/* ── Tables ──────────────────────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:var(--navy);color:#fff;padding:7px 9px;text-align:left;font-size:10px;font-weight:700}
+td{padding:6px 9px;border-bottom:1px solid var(--mgray);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:var(--lgray)}
+tr:hover td{background:#EFF6FF}
+
+/* ── Progress bar ────────────────────────────────────────────────────── */
+.prog-wrap{margin:6px 0}
+.prog-label{display:flex;justify-content:space-between;font-size:10px;color:var(--gray);margin-bottom:3px}
+.prog-bar{height:8px;background:var(--mgray);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px}
+.fill-green{background:var(--green)}
+.fill-blue{background:var(--blue)}
+.fill-amber{background:var(--amber)}
+.fill-red{background:var(--red)}
+.fill-gray{background:var(--gray)}
+
+/* ── Timeline ────────────────────────────────────────────────────────── */
+.tl-row{display:flex;align-items:center;margin-bottom:5px}
+.tl-label{width:110px;font-size:10px;font-weight:600;color:var(--navy);text-align:right;padding-right:8px;flex-shrink:0}
+.tl-track{flex:1;height:22px;background:var(--lgray);border-radius:3px;position:relative}
+.tl-bar{position:absolute;height:100%;border-radius:3px;display:flex;align-items:center;
+  padding:0 6px;font-size:9px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.tl-today{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--red);z-index:5}
+.tl-today-lbl{position:absolute;top:-16px;font-size:8px;font-weight:800;color:var(--red);white-space:nowrap;transform:translateX(-50%)}
+.tl-blackout{position:absolute;top:0;bottom:0;background:rgba(217,119,6,.15);border:1px dashed var(--amber);border-radius:3px}
+.tl-axis{display:flex;margin:0 110px 4px;border-bottom:1px solid var(--mgray)}
+.tl-axis-lbl{flex:1;text-align:center;font-size:9px;font-weight:700;color:var(--gray);letter-spacing:.3px;padding-bottom:2px}
+
+/* ── Action items ────────────────────────────────────────────────────── */
+.action-row{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--mgray);align-items:flex-start}
+.action-row:last-child{border-bottom:none}
+.action-id{font-size:10px;font-weight:700;color:var(--blue);width:34px;flex-shrink:0}
+.action-body{flex:1}
+.action-title{font-size:11px;font-weight:600;color:var(--dark);line-height:1.3}
+.action-meta{font-size:10px;color:var(--gray);margin-top:2px}
+.action-due-red{color:var(--red);font-weight:700}
+
+/* ── Highlight items ─────────────────────────────────────────────────── */
+.hl{display:flex;gap:8px;padding:6px 0;font-size:11px;border-bottom:1px solid var(--mgray)}
+.hl:last-child{border-bottom:none}
+.hl-dot{flex-shrink:0;margin-top:3px}
+
+/* ── Decisions ───────────────────────────────────────────────────────── */
+.decision-card{border-left:4px solid var(--navy);padding:10px 12px;background:var(--lgray);border-radius:0 6px 6px 0;margin-bottom:8px}
+.decision-card.confirmed{border-left-color:var(--green)}
+.decision-card.required{border-left-color:var(--amber)}
+.decision-card.red{border-left-color:var(--red)}
+.decision-title{font-size:11px;font-weight:700;color:var(--dark)}
+.decision-meta{font-size:10px;color:var(--gray);margin-top:2px}
+
+/* ── Priority action ─────────────────────────────────────────────────── */
+.priority-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--mgray);align-items:flex-start}
+.priority-item:last-child{border-bottom:none}
+
+/* ── Section divider ─────────────────────────────────────────────────── */
+.section-divider{height:1px;background:var(--mgray);margin:4px 0 12px}
+
+/* ── Footer ──────────────────────────────────────────────────────────── */
+.footer{background:var(--navy);text-align:center;padding:10px;
+  font-size:10px;color:var(--ltblue);margin-top:4px}
+
+/* ── RAG summary circles ─────────────────────────────────────────────── */
+.rag-circles{display:flex;gap:10px;justify-content:center;padding:8px 0}
+.circle{width:62px;height:62px;border-radius:50%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#fff;font-weight:800}
+.circle .num{font-size:20px;line-height:1}
+.circle .lbl{font-size:8px;letter-spacing:.3px;opacity:.9;text-align:center}
+
+/* ── InfoSec panel ───────────────────────────────────────────────────── */
+.infosec-row{display:flex;gap:8px;margin-bottom:6px;font-size:11px}
+.infosec-label{font-weight:700;width:90px;flex-shrink:0;color:var(--gray)}
+.infosec-val{flex:1;color:var(--dark)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>SharePoint Online Migration — Control Board Dashboard</h1>
+    <p>HUTCHISON PORTS (UK) LIMITED  ·  PORT OF FELIXSTOWE  ·  OPP-00035050  ·  PM: David Flint</p>
+  </div>
+  <div class="hdr-right">
+    <div class="date">21 May 2026  ·  Week 20</div>
+    <div class="status-pill">🔴 PROGRAMME STATUS: RED</div>
+  </div>
+</div>
+<div class="blue-bar"></div>
+
+<div class="wrap">
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ROW 1: PRIMARY KPIs -->
+<div class="row">
+  <div class="col-4">
+    <div class="kpi red">
+      <div class="kpi-label">Programme Status</div>
+      <div class="kpi-value" style="font-size:22px;color:#DC2626;margin-top:8px">🔴 RED</div>
+      <div class="kpi-trend flat" style="margin-top:6px">Unchanged — access &amp; integration risks</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="kpi blue">
+      <div class="kpi-label">Open Actions</div>
+      <div class="kpi-value">27</div>
+      <div class="kpi-trend down">↓ Δ-1 improving</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="kpi red">
+      <div class="kpi-label">Red Risks</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-trend down">↓ Δ-4 improving</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="kpi amber">
+      <div class="kpi-label">Open Issues</div>
+      <div class="kpi-value">6</div>
+      <div class="kpi-trend up">↑ Δ+1 slight increase</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ROW 2: SECONDARY KPIs + MIGRATION PROGRESS -->
+<div class="row">
+  <!-- Secondary KPIs -->
+  <div class="col-3">
+    <div class="panel">
+      <div class="panel-title">📊 Full KPI Snapshot</div>
+      <div class="rag-circles">
+        <div><div class="circle" style="background:#DC2626"><div class="num">5</div><div class="lbl">RED<br>RISKS</div></div></div>
+        <div><div class="circle" style="background:#D97706"><div class="num">8</div><div class="lbl">AMBER<br>RISKS</div></div></div>
+        <div><div class="circle" style="background:#2563EB"><div class="num">27</div><div class="lbl">OPEN<br>ACTIONS</div></div></div>
+        <div><div class="circle" style="background:#1E293B"><div class="num">6</div><div class="lbl">OPEN<br>ISSUES</div></div></div>
+      </div>
+      <div class="section-divider"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px">
+        <div><span style="color:var(--gray)">Open Risks</span><br><strong>13</strong></div>
+        <div><span style="color:var(--gray)">Dependencies</span><br><strong>13 ↓</strong></div>
+        <div><span style="color:var(--gray)">Assumptions</span><br><strong>10</strong></div>
+        <div><span style="color:var(--gray)">Total Actions</span><br><strong>53</strong></div>
+      </div>
+      <div style="margin-top:10px;font-size:10px;color:var(--gray);font-style:italic">
+        Delivery pressure easing slightly. Risk exposure still driving RED status.
+      </div>
+    </div>
+  </div>
+
+  <!-- Migration progress -->
+  <div class="col-6">
+    <div class="panel">
+      <div class="panel-title">🔄 Migration Progress</div>
+      <div style="display:flex;gap:16px;margin-bottom:12px">
+        <div style="flex:1">
+          <div class="prog-wrap">
+            <div class="prog-label"><span>Sites Completed</span><span><strong>151 / 232 (65.1%)</strong></span></div>
+            <div class="prog-bar"><div class="prog-fill fill-green" style="width:65.1%"></div></div>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-label"><span>Data Copied</span><span><strong>179.6 GB / 1,226 GB (14.6%)</strong></span></div>
+            <div class="prog-bar"><div class="prog-fill fill-blue" style="width:14.6%"></div></div>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-label"><span>In Progress</span><span><strong>2 sites (16.8 GB)</strong></span></div>
+            <div class="prog-bar"><div class="prog-fill fill-amber" style="width:1.4%"></div></div>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-label"><span>Not Started</span><span><strong>64 sites (84%)</strong></span></div>
+            <div class="prog-bar"><div class="prog-fill fill-gray" style="width:27.6%"></div></div>
+          </div>
+        </div>
+        <div style="flex:1">
+          <table>
+            <tr><th>Wave</th><th>Status</th></tr>
+            <tr><td>Wave 0 — ISD Pilot</td><td><span class="badge green">✓ Complete</span></td></tr>
+            <tr><td>Wave 1 — Stale Sites</td><td><span class="badge green">✓ Complete</span></td></tr>
+            <tr><td>Waves 2a–2h — Depts</td><td><span class="badge green">✓ Complete</span></td></tr>
+            <tr><td>Wave 3 — Proc / Eng / H&S</td><td><span class="badge amber">04 Jun ▶</span></td></tr>
+            <tr><td>Wave 4 — Operations</td><td><span class="badge gray">Jul</span></td></tr>
+            <tr><td>Wave 5 — HR &amp; Pensions</td><td><span class="badge gray">Aug–Sep</span></td></tr>
+          </table>
+        </div>
+      </div>
+      <div style="background:#FEF3C7;border-radius:5px;padding:7px 10px;font-size:11px;color:#92400E">
+        <strong>⚠ Critical this week:</strong> Blackout ends 27 May. Wave 3 start gate = ShareGate licence + access model + Employee App sync confirmed.
+      </div>
+    </div>
+  </div>
+
+  <!-- Week on week -->
+  <div class="col-3" style="min-width:200px">
+    <div class="panel">
+      <div class="panel-title">📈 Week-on-Week</div>
+      <table>
+        <tr><th>Metric</th><th>14 May</th><th>21 May</th><th>Δ</th></tr>
+        <tr><td>Sites done</td><td>155</td><td>151</td><td style="color:var(--amber)">-4*</td></tr>
+        <tr><td>Data copied</td><td>195.8 GB</td><td>179.6 GB</td><td style="color:var(--gray)">adj.</td></tr>
+        <tr><td>Open actions</td><td>28</td><td>27</td><td style="color:var(--green)">↓1</td></tr>
+        <tr><td>Red risks</td><td>5</td><td>5</td><td style="color:var(--gray)">—</td></tr>
+        <tr><td>Open issues</td><td>5</td><td>6</td><td style="color:var(--red)">↑1</td></tr>
+        <tr><td>Open deps</td><td>14</td><td>13</td><td style="color:var(--green)">↓1</td></tr>
+      </table>
+      <div style="font-size:9px;color:var(--gray);margin-top:6px;font-style:italic">
+        * Site count adjusted to latest governance master. Data volume reflects current file.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ROW 3: TOP RISKS + KEY PROGRESS -->
+<div class="row">
+  <!-- Top Risks -->
+  <div class="col-6">
+    <div class="panel">
+      <div class="panel-title">⚠️ Top Risks &amp; Issues</div>
+      <table>
+        <tr><th style="width:40px">ID</th><th style="width:55px">RAG</th><th>Description</th><th style="width:90px">Mitigation</th></tr>
+        <tr>
+          <td>R32</td>
+          <td><span class="badge red">RED</span></td>
+          <td><strong>Access continuity</strong> — generic/shared accounts blocked by Entra. ~1,500 frontline users impacted.</td>
+          <td>Employee App + named access model</td>
+        </tr>
+        <tr>
+          <td>R48</td>
+          <td><span class="badge red">RED</span></td>
+          <td><strong>Employee App integration</strong> — sync capability not yet validated. Risk of manual processes &amp; stale content.</td>
+          <td>Validate sync with Base8 — A/C required</td>
+        </tr>
+        <tr>
+          <td>I35</td>
+          <td><span class="badge amber">AMBER</span></td>
+          <td><strong>ShareGate licence</strong> — must renew before 27 May. Blocks Wave 3 start. Critical path.</td>
+          <td>Confirm with tooling owner this week</td>
+        </tr>
+        <tr>
+          <td>R6</td>
+          <td><span class="badge red">RED</span></td>
+          <td><strong>InfoPath / legacy forms</strong> — EVCR + forms not migrated. Temporary workaround via legacy links.</td>
+          <td>Power Platform modernisation plan in progress</td>
+        </tr>
+        <tr>
+          <td>R30</td>
+          <td><span class="badge amber">AMBER</span></td>
+          <td><strong>LMS / Copilot</strong> — ringfencing &amp; integration not confirmed. Blocks H&amp;S Wave 3a.</td>
+          <td>Confirm Copilot tenant controls — LMS UAT underway</td>
+        </tr>
+        <tr>
+          <td>R28</td>
+          <td><span class="badge amber">AMBER</span></td>
+          <td><strong>HR data volume</strong> — ~700 GB = 57% of total remaining. Phased delivery (HR-0 to HR-4) now approved.</td>
+          <td>Phased plan in place. June–July start.</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Key progress -->
+  <div class="col-6">
+    <div class="panel">
+      <div class="panel-title">✅ Key Progress Since 14 May</div>
+      <div class="hl">
+        <span class="hl-dot">✅</span>
+        <div><strong>LMS UAT progressing</strong> — structured test scenarios underway. Next: confirm Copilot tenant ring-fencing before wider rollout.</div>
+      </div>
+      <div class="hl">
+        <span class="hl-dot">✅</span>
+        <div><strong>Migration sequencing confirmed</strong> — Procurement → Engineering next (post 04 Jun). Wave 3 plan locked.</div>
+      </div>
+      <div class="hl">
+        <span class="hl-dot">✅</span>
+        <div><strong>Data strategy defined</strong> — ~700 GB HR data planned for June–July phased start (HR-0 to HR-4 tranches).</div>
+      </div>
+      <div class="hl">
+        <span class="hl-dot">✅</span>
+        <div><strong>Employee App approach confirmed</strong> — one-way sync model agreed. SharePoint = master source. Sync validation with Base8 still required.</div>
+      </div>
+      <div class="hl">
+        <span class="hl-dot">✅</span>
+        <div><strong>File share migration paused</strong> — InfoSec decision reduces immediate risk scope. 15 file shares (1,619 GB) deferred.</div>
+      </div>
+      <div class="hl">
+        <span class="hl-dot">🛡️</span>
+        <div><strong>InfoSec / Copilot</strong> — current risk: broad access + unclassified data = exposure. Target: controlled access + sensitivity labels + separation of authoring vs published content.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ROW 4: TIMELINE + DECISIONS -->
+<div class="row">
+  <!-- Timeline -->
+  <div class="col-8">
+    <div class="panel">
+      <div class="panel-title">📅 Timeline — Programme in Blackout (ends 27 May)</div>
+      <!-- Axis: MAY(0%) → JUN(20%) → JUL(40%) → AUG(60%) → SEP(80%→100%) -->
+      <div class="tl-axis">
+        <div class="tl-axis-lbl">MAY</div>
+        <div class="tl-axis-lbl">JUN</div>
+        <div class="tl-axis-lbl">JUL</div>
+        <div class="tl-axis-lbl">AUG</div>
+        <div class="tl-axis-lbl">SEP</div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">Blackout</div>
+        <div class="tl-track">
+          <div class="tl-blackout" style="left:0%;width:22%"></div>
+          <div class="tl-today" style="left:15%">
+            <div class="tl-today-lbl">TODAY 21 May</div>
+          </div>
+          <div class="tl-bar" style="left:0%;width:22%;background:rgba(217,119,6,.8)">⛔ Blackout ends 27 May</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">W3b Procurement</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:22%;width:10%;background:#007AC3">04 Jun</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">W3c Engineering</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:25%;width:11%;background:#607AB0">08 Jun</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">W3a H&S / LMS</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:30%;width:12%;background:#059669">2 Jul</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">LMS Testing</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:26%;width:30%;background:rgba(217,119,6,.75);border:1px dashed #92400E">⚠ AMBER: LMS UAT staged rollout</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">W4 Operations</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:42%;width:14%;background:#D97706">13–27 Jul</div>
+        </div>
+      </div>
+
+      <div class="tl-row">
+        <div class="tl-label">W5 HR &amp; Pensions</div>
+        <div class="tl-track">
+          <div class="tl-today" style="left:15%"></div>
+          <div class="tl-bar" style="left:61%;width:37%;background:#C0392B">10 Aug – 14 Sep (HR-0 to HR-4)</div>
+        </div>
+      </div>
+
+      <div style="background:#FEE2E2;border-radius:5px;padding:7px 10px;font-size:11px;color:#991B1B;margin-top:10px">
+        <strong>🔴 Wave 3 Gate (04 Jun):</strong> All three conditions must be met —
+        ✅ ShareGate licence confirmed &nbsp;·&nbsp; ✅ Access model agreed &nbsp;·&nbsp; ✅ Employee App sync validated
+      </div>
+    </div>
+  </div>
+
+  <!-- Decisions -->
+  <div class="col-4" style="min-width:220px">
+    <div class="panel">
+      <div class="panel-title">📌 Key Decisions</div>
+      <div class="decision-card confirmed">
+        <div class="decision-title">D-01 ✅ Employee App — Primary Access Route</div>
+        <div class="decision-meta">One-way sync confirmed. SharePoint = master source. Validation with Base8 required before rollout.</div>
+      </div>
+      <div class="decision-card required">
+        <div class="decision-title">D-03 ⚠ Generic Account Replacement Strategy</div>
+        <div class="decision-meta">Required before Wave 3. 15 file shares (1,619 GB) impacted. Approach needed from IL.</div>
+      </div>
+      <div class="decision-card required">
+        <div class="decision-title">D-21 ⚠ ShareGate Licence Renewal</div>
+        <div class="decision-meta">Must confirm before 27 May. Blocks Wave 3 start. Critical path item.</div>
+      </div>
+      <div class="decision-card red">
+        <div class="decision-title">D-26 🔴 Employee App Sync Validation</div>
+        <div class="decision-meta">Sync capability must be validated with Base8 before wider rollout. Due this week.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ROW 5: PRIORITY ACTIONS + INFOSEC -->
+<div class="row">
+  <!-- Priority actions -->
+  <div class="col-6">
+    <div class="panel">
+      <div class="panel-title">🔧 Priority Actions This Week</div>
+
+      <div style="font-size:10px;font-weight:700;color:var(--red);margin-bottom:4px">🔴 CRITICAL</div>
+      <div class="priority-item">
+        <span class="badge red" style="flex-shrink:0;margin-top:2px">RED</span>
+        <div><div style="font-size:11px;font-weight:600">Confirm ShareGate licence renewal</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: David Flint / Vohkus  ·  Due: 27 May</div></div>
+      </div>
+      <div class="priority-item">
+        <span class="badge red" style="flex-shrink:0;margin-top:2px">RED</span>
+        <div><div style="font-size:11px;font-weight:600">Finalise generic account replacement approach</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: DF / IAM  ·  Due: 27 May</div></div>
+      </div>
+      <div class="priority-item">
+        <span class="badge red" style="flex-shrink:0;margin-top:2px">RED</span>
+        <div><div style="font-size:11px;font-weight:600">Validate Employee App sync capability with Base8</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: David Flint  ·  Due: 27 May</div></div>
+      </div>
+
+      <div style="font-size:10px;font-weight:700;color:var(--amber);margin:10px 0 4px">🟠 HIGH</div>
+      <div class="priority-item">
+        <span class="badge amber" style="flex-shrink:0;margin-top:2px">AMB</span>
+        <div><div style="font-size:11px;font-weight:600">Consolidate licensing requirements — Ops / Eng / H&S</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: Nigel Bell / David Flint</div></div>
+      </div>
+      <div class="priority-item">
+        <span class="badge amber" style="flex-shrink:0;margin-top:2px">AMB</span>
+        <div><div style="font-size:11px;font-weight:600">Clarify LMS ↔ People site integration approach</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: Nigel Bell</div></div>
+      </div>
+      <div class="priority-item">
+        <span class="badge amber" style="flex-shrink:0;margin-top:2px">AMB</span>
+        <div><div style="font-size:11px;font-weight:600">Confirm PC locations + account provisioning model</div>
+        <div style="font-size:10px;color:var(--gray)">Owner: Carl Sharman</div></div>
+      </div>
+
+      <div style="font-size:10px;font-weight:700;color:var(--amber);margin:10px 0 4px">🟡 MEDIUM</div>
+      <div class="priority-item">
+        <span class="badge navy" style="flex-shrink:0;margin-top:2px">MED</span>
+        <div><div style="font-size:11px;font-weight:600">Develop comms plan for Employee App rollout</div></div>
+      </div>
+      <div class="priority-item">
+        <span class="badge navy" style="flex-shrink:0;margin-top:2px">MED</span>
+        <div><div style="font-size:11px;font-weight:600">Progress Copilot tenant ring-fencing</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- InfoSec + Exec summary -->
+  <div class="col-6">
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-title">🛡️ InfoSec / Copilot Position</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:#FEE2E2;border-radius:6px;padding:10px">
+          <div style="font-size:10px;font-weight:700;color:var(--red);margin-bottom:6px">⚠ CURRENT RISK</div>
+          <div style="font-size:11px;color:var(--dark)">Broad Copilot access + unclassified data = exposure risk to sensitive content</div>
+        </div>
+        <div style="background:#DCFCE7;border-radius:6px;padding:10px">
+          <div style="font-size:10px;font-weight:700;color:var(--green);margin-bottom:6px">✅ TARGET MODEL</div>
+          <div style="font-size:11px;color:var(--dark)">Controlled access · Sensitivity labels · Separation of authoring vs published content</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--gray)">
+        LMS / Copilot concerns from 14 May meeting → ring-fence data before enabling at scale.
+        Confirm Copilot tenant controls before H&S Wave 3a migration commences.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🧾 Executive Summary</div>
+      <div style="font-size:12px;line-height:1.6;color:var(--dark)">
+        Programme progressing into delivery phase with <strong>KPI trends improving</strong>,
+        but remains <strong style="color:var(--red)">RED</strong> due to unresolved access continuity and
+        Employee App integration risks.<br><br>
+        <strong>Wave 3 readiness is the critical focus this week</strong> — Blackout ends 27 May.
+        Three gates must be cleared before Wave 3 can start on 04 Jun:<br>
+        <ol style="margin:6px 0 6px 18px;font-size:11px">
+          <li>ShareGate licence confirmed</li>
+          <li>Generic account replacement approach agreed</li>
+          <li>Employee App sync capability validated with Base8</li>
+        </ol>
+        HR phased delivery (HR-0 to HR-4) approved. File share scope reduced following InfoSec review —
+        lowers immediate risk. Copilot ring-fencing required before wider H&amp;S rollout.
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<div class="footer">
+  SharePoint Online Migration  ·  OPP-00035050  ·  HUTCHISON PORTS (UK) LIMITED  ·  Port of Felixstowe  ·  21 May 2026
+</div>
+
+</body>
+</html>
